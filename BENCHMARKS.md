@@ -1,3 +1,84 @@
+# Extreme 0.18.1E4
+
+This release changes the DEFLATE literal loop. Fixed blocks enable lookahead.
+Dynamic blocks sample 111 table slots with stride 37 and enable it if at least
+40 slots represent eight-bit literal entries. This is a heuristic. The third
+lookup may start at bit 16 only if the first two verified widths sum to 16.
+Otherwise the decoder uses the actual offset. The stream format is unchanged.
+
+[Variant screening](variants.csv) rotates E3, conditional loads (lazy),
+incremental shifts (shift), unconditional prediction (spec) and block-selected
+prediction (adapt) on 16 images for ten rounds after two warmups.
+Always predicting was slower by 0.2% at the median of file medians.
+The release uses the adaptive version. These measurements do not isolate
+the effect of each optimization from changes in machine code layout.
+
+[Validation data](huffman.csv) uses benches/huffman.rs. Timings cover reader
+setup, next_frame and finish on in-memory inputs, excluding output allocation
+and file I/O. Two warmup pairs, then 20 alternating pairs per file. Batches
+contain 1 to 40 frames. The last frame of each batch is compared byte for
+byte with E3. Negative time changes mean faster. The first run compares
+rustc -O E3 to Cargo release E4. The matched run uses rustc -O for both.
+The additional matched PngSuite run covers 30 bas* files. Median per-file
+changes were -2.2%, -1.5% and -0.3% respectively. One Windows machine,
+no CPU frequency pinning. Small differences may be noise.
+
+| File | First run | Matched | PngSuite |
+|---|---:|---:|---:|
+| synthetic.png | -13.24% | -14.26% |  |
+| Exoplanet_Phase_Curve_(Diagram)_indexed_gimp.png | -7.59% | -1.84% |  |
+| Exoplanet_Phase_Curve_(Diagram).png | -1.86% | +4.12% |  |
+| Fantasy_Digital_Painting.png | +0.70% | +5.54% |  |
+| kodim02.png | +0.09% | -1.33% |  |
+| kodim07.png | +1.42% | -0.53% |  |
+| kodim17.png | -0.78% | -0.66% |  |
+| kodim23.png | -2.35% | -2.26% |  |
+| Lohengrin_-_Illustrated_Sporting_and_Dramatic_News.png | -5.14% | -9.11% |  |
+| lorem_ipsum_oxipng.png | +3.93% | -2.85% |  |
+| lorem_ipsum_screenshot.png | -3.44% | -9.96% |  |
+| paletted-zune.png | +1.49% | -1.12% |  |
+| tango-icon-address-book-new-128-rsvg-convert.png | -4.08% | -6.27% |  |
+| tango-icon-address-book-new-16.png | -2.02% | -0.45% |  |
+| tango-icon-address-book-new-32.png | -3.49% | -1.68% |  |
+| Transparency.png | -3.29% | -0.94% |  |
+| basi0g01.png |  |  | -8.95% |
+| basi0g02.png |  |  | -0.00% |
+| basi0g04.png |  |  | +55.39% |
+| basi0g08.png |  |  | -1.18% |
+| basi0g16.png |  |  | +1.79% |
+| basi2c08.png |  |  | +2.11% |
+| basi2c16.png |  |  | -0.03% |
+| basi3p01.png |  |  | +1.69% |
+| basi3p02.png |  |  | -0.71% |
+| basi3p04.png |  |  | -0.57% |
+| basi3p08.png |  |  | -1.61% |
+| basi4a08.png |  |  | +1.51% |
+| basi4a16.png |  |  | -5.46% |
+| basi6a08.png |  |  | -3.54% |
+| basi6a16.png |  |  | -9.80% |
+| basn0g01.png |  |  | -0.17% |
+| basn0g02.png |  |  | -0.17% |
+| basn0g04.png |  |  | +2.22% |
+| basn0g08.png |  |  | -4.85% |
+| basn0g16.png |  |  | +3.18% |
+| basn2c08.png |  |  | +23.96% |
+| basn2c16.png |  |  | -6.88% |
+| basn3p01.png |  |  | +3.52% |
+| basn3p02.png |  |  | -1.81% |
+| basn3p04.png |  |  | +1.56% |
+| basn3p08.png |  |  | -5.33% |
+| basn4a08.png |  |  | +0.17% |
+| basn4a16.png |  |  | -0.45% |
+| basn6a08.png |  |  | -2.33% |
+| basn6a16.png |  |  | -5.91% |
+
+To repeat, use the same dependencies and compiler for both versions.
+Build the E3 and E4 png libraries with distinct crate metadata and their
+corresponding fdeflate revisions. Compile benches/huffman.rs with rustc
+--edition 2021 -O, both dependency search paths and --extern aliases
+base and updated. Pass PNG paths as arguments. The synthetic input uses
+the encoder settings and field generator in benches/idat.rs.
+
 # Extreme 0.18.1E3
 
 Windows release, alternating AB/BA. Each pair shares the compressed input.
