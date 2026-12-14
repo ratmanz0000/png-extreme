@@ -1,9 +1,10 @@
-# PNG Extreme 0.18.1E2
+# PNG Extreme 0.18.1E3
 
 Independent fork of [image-png](https://github.com/image-rs/image-png/tree/2a3f980245e3ae38b82ade96533e7b450e8477bb)
 based on the png 0.18.1 crate with the corresponding upstream test fixtures.
 The package name and version remain compatible with existing dependents.
 
+- Expand long DEFLATE matches in a [modified fdeflate 0.3.7](vendor/fdeflate/README.md).
 - Fuse Up reconstruction with scratch copies and skip redundant work on repeated lines.
 - Borrow reconstructed rows directly when no pixel conversion is needed.
 - Skip indirect copy dispatch on matching full-frame output.
@@ -12,7 +13,7 @@ The package name and version remain compatible with existing dependents.
 
 ```toml
 [patch.crates-io]
-png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E2" }
+png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E3" }
 ```
 
 Use Decoder::read_preview(width, height, out) or
@@ -24,7 +25,7 @@ For 16K grayscale at 8 bits a 1024-square preview needs 1 MiB of output
 instead of 256 MiB. These sizes exclude codec buffers and compressed input.
 
 Run `cargo test --release --locked -- --include-ignored --test-threads=1`
-for the complete suite. See [benchmarks](BENCHMARKS.md) for gains and regressions.
+for PNG and `cargo test --release --locked --manifest-path vendor/fdeflate/Cargo.toml` for the inflater. See [benchmarks](BENCHMARKS.md) for gains and regressions.
 
 Code licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE).
 Test images retain their original terms, including [benchmark credits](tests/benches/README.md)

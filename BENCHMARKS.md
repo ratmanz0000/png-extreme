@@ -1,3 +1,32 @@
+# Extreme 0.18.1E3
+
+Windows release, alternating AB/BA. Each pair shares the compressed input.
+Inflate-only tests use 16 pairs after two warmups. Full PNG uses 40 pairs
+after four warmups. Compare fdeflate 0.3.7 against the vendored revision
+and PNG E2 against E3. The last column is the median of pairwise changes,
+not the change between the separate time medians. See [raw timings](inflate.csv).
+
+| Input | Baseline ms | Updated ms | Paired time change |
+|---|---:|---:|---:|
+| Period 4 bytes | 0.6088 | 0.5004 | -17.72% |
+| Period 16 bytes | 0.6004 | 0.4808 | -22.16% |
+| Period 128 bytes | 0.5967 | 0.4633 | -21.76% |
+| Period 8192 bytes | 0.6154 | 0.4913 | -20.56% |
+| Mixed residuals | 5.6113 | 5.1880 | -5.58% |
+| RGBA8 Up IDAT | 50.5669 | 52.9758 | -0.38% |
+| RGBA8 Up frame | 43.1838 | 43.0896 | -0.05% |
+
+The 4 MiB periodic and mixed streams use flate2 fast compression.
+IDAT is the concatenated zlib stream from a synthetic 2048-square RGBA8
+PNG. Full-frame timing is effectively unchanged. No application speedup
+is inferred. Repeated bytes in real files may compress differently.
+
+Build with the same release toolchain. Compile benches/inflate.rs and
+benches/idat.rs with rustc --edition 2021 -C opt-level=3 and the release
+dependency search path. Supply the crates.io fdeflate rlib as --extern stock,
+the vendored rlib as --extern updated, and flate2 or png respectively.
+For benches/paired_rgba.rs use the E2 png rlib as stock and E3 as png.
+
 # Extreme 0.18.1E2
 
 RGBA8 Up, 2048 x 2048, identical compressed stream and reused output.

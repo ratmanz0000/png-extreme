@@ -1,3 +1,4 @@
 /target/
 /Cargo.toml.orig
 /.cargo_vcs_info.json
+/vendor/fdeflate/target/
