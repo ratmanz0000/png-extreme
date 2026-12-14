@@ -1,0 +1,30 @@
+# PNG Extreme 0.18.1E
+
+Independent fork of [image-png](https://github.com/image-rs/image-png/tree/2a3f980245e3ae38b82ade96533e7b450e8477bb)
+based on the png 0.18.1 crate with the corresponding upstream test fixtures.
+The package name and version remain compatible with existing dependents.
+
+- Borrow reconstructed rows directly when no pixel conversion is needed.
+- Skip indirect copy dispatch on matching full-frame output.
+- Bound scanline buffer growth and reject short read_row buffers.
+- Decode static previews and crops, including Adam7, into caller storage.
+
+```toml
+[patch.crates-io]
+png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E" }
+```
+
+Use Decoder::read_preview(width, height, out) or
+Decoder::read_scaled_region((x, y, w, h), (width, height), out).
+Both expand palette, low-depth and transparency data, honor STRIP_16 and
+use nearest pixel centers. They still inflate the stream sequentially.
+No upscaling or animation in these methods. Use next_frame for APNG.
+For 16K grayscale at 8 bits a 1024-square preview needs 1 MiB of output
+instead of 256 MiB. These sizes exclude codec buffers and compressed input.
+
+Run `cargo test --release --locked -- --include-ignored --test-threads=1`
+for the complete suite. See [benchmarks](BENCHMARKS.md) for gains and regressions.
+
+Code licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE).
+Test images retain their original terms, including [benchmark credits](tests/benches/README.md)
+and the PngSuite notices under tests/pngsuite. CHANGES.md records upstream history.
