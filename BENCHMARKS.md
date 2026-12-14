@@ -1,3 +1,124 @@
+# Extreme 0.18.1E7
+
+Windows x86-64, four available logical processors. Measurements include
+worker startup and shutdown. Disk reads and output allocation are excluded.
+
+## Independent images
+
+[Raw batch times](batch.csv). Eight inputs comprise the four kodim files,
+Fantasy Digital Painting and the three four-byte-per-pixel inputs from
+benches/vector_inputs.rs. Run benches/batch.rs with the matching paths.
+The benchmark alternates the order of concurrency settings, warms up for
+three rounds, then verifies decoded CRCs after each of nine measured rounds.
+The baseline is E7 serial batch mode. Timings do not measure an application.
+
+| Total threads | Median ms | Speedup |
+|---|---:|---:|
+| 1 | 81.318 | 1.00x |
+| 2 | 48.002 | 1.69x |
+| 4 | 41.758 | 1.95x |
+
+The caller also works. A shared permit budget caps extra threads at the
+available parallelism minus one, up to seven, across simultaneous calls.
+No nested pipelines run in batches. Auto mode serializes batches under
+64 KiB of compressed input. Caller-owned output and per-job limits still
+need a total memory budget appropriate to the workload.
+
+## One image
+
+A native worker reconstructs stripes in the caller's existing output buffer
+while the calling thread inflates the next rows. The queue holds at most two
+stripe descriptors. Stripes hold up to 64 lines targeting 128 KiB each.
+Only fresh, non-interlaced static frames without conversion, at least 2 MiB,
+64 rows and 512 bytes per row are eligible. Three or more Average or Paeth
+rows among the first eight qualify. Otherwise decoding continues serially.
+
+[16K times](pipeline16k.csv) compare E7 serial and automatic next_frame
+on the same 16384-square Gray8 Paeth stream. Run benches/pipeline16k.rs.
+One warmup pair and four alternating pairs with every pixel checked after
+timing. Both modes reuse one 256 MiB output buffer.
+
+Serial median 993.95 ms.
+
+Automatic median 788.93 ms.
+
+[Frame comparisons](pipeline.csv) use benches/huffman.rs with base E6
+and updated E7. Two warmup pairs then 20 alternating pairs per file. The
+last output in each batch is compared byte for byte. File names bN-fM
+refer to bytes per pixel and filter numbers 1 (Sub), 3 (Average), 4 (Paeth)
+from benches/vector_inputs.rs. Negative time changes are faster. Small
+changes may be measurement noise. The first-row heuristic can miss a later
+change of filters. Results on other CPUs and workloads may differ.
+
+| Set or file | Median paired change |
+|---|---:|
+| **18 synthetic** | **-1.58%** |
+| b1-f1.png | -0.36% |
+| b1-f3.png | -1.47% |
+| b1-f4.png | +0.87% |
+| b2-f1.png | +1.15% |
+| b2-f3.png | -6.07% |
+| b2-f4.png | -29.47% |
+| b3-f1.png | -0.41% |
+| b3-f3.png | -1.69% |
+| b3-f4.png | -20.69% |
+| b4-f1.png | -0.29% |
+| b4-f3.png | +1.80% |
+| b4-f4.png | -15.34% |
+| b6-f1.png | -5.54% |
+| b6-f3.png | -4.21% |
+| b6-f4.png | -19.28% |
+| b8-f1.png | +0.66% |
+| b8-f3.png | -0.13% |
+| b8-f4.png | -5.34% |
+| **15 benchmark** | **-0.38%** |
+| Exoplanet_Phase_Curve_(Diagram)_indexed_gimp.png | -3.84% |
+| Exoplanet_Phase_Curve_(Diagram).png | -6.49% |
+| Fantasy_Digital_Painting.png | -29.85% |
+| kodim02.png | -0.38% |
+| kodim07.png | +1.03% |
+| kodim17.png | +0.03% |
+| kodim23.png | -2.40% |
+| Lohengrin_-_Illustrated_Sporting_and_Dramatic_News.png | +5.98% |
+| lorem_ipsum_oxipng.png | -3.54% |
+| lorem_ipsum_screenshot.png | +0.15% |
+| paletted-zune.png | -2.54% |
+| tango-icon-address-book-new-128-rsvg-convert.png | -3.35% |
+| tango-icon-address-book-new-16.png | +0.88% |
+| tango-icon-address-book-new-32.png | +7.05% |
+| Transparency.png | +4.58% |
+| **30 PngSuite** | **+0.33%** |
+| basi0g01.png | -0.23% |
+| basi0g02.png | +0.31% |
+| basi0g04.png | -1.32% |
+| basi0g08.png | -0.06% |
+| basi0g16.png | -1.13% |
+| basi2c08.png | +1.12% |
+| basi2c16.png | +1.67% |
+| basi3p01.png | -0.20% |
+| basi3p02.png | -0.06% |
+| basi3p04.png | -1.36% |
+| basi3p08.png | +3.20% |
+| basi4a08.png | -1.33% |
+| basi4a16.png | +3.05% |
+| basi6a08.png | +1.07% |
+| basi6a16.png | +0.69% |
+| basn0g01.png | +0.15% |
+| basn0g02.png | +0.25% |
+| basn0g04.png | +0.65% |
+| basn0g08.png | +1.00% |
+| basn0g16.png | +0.52% |
+| basn2c08.png | +1.68% |
+| basn2c16.png | +0.58% |
+| basn3p01.png | +0.09% |
+| basn3p02.png | -0.07% |
+| basn3p04.png | +0.35% |
+| basn3p08.png | +0.83% |
+| basn4a08.png | +0.82% |
+| basn4a16.png | +0.18% |
+| basn6a08.png | +0.19% |
+| basn6a16.png | +1.08% |
+
 # Extreme 0.18.1E6
 
 SSE2 is a baseline feature on x86-64. The stable build selects it at compile
