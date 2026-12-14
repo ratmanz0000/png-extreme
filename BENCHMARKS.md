@@ -1,3 +1,88 @@
+# Extreme 0.18.1E5
+
+E5 probes 111 primary table entries with stride 37. At least 40 sampled
+eight-bit literal entries enable a speculative read at bit 16.
+Fixed blocks also enable it. The result is used only when the first two
+literal entries actually consume 16 bits. No additional threads are started.
+The stable x86-64 RGB Paeth path samples 32 adjacent pairs in the preceding
+row for widths of at least 256 pixels. At least 26 identical pairs enable
+a shortcut that checks equality again for each pixel. The check returns
+early if fewer than two of the first eight pairs match, since even 24 more
+matches could not reach 26.
+
+[Two speculative reads](lanes-experiment.csv) were also measured, at
+bits 16 and 24. That variant cost 0.9% at the median of 16 paired file
+comparisons with E4. The [experimental diff](benches/second-lookahead.diff)
+is for testing only. This run used 23 of 64 samples at stride 65 and predates the early exit
+in the RGB sampler. Apply the zero-context diff with git apply --unidiff-zero
+to test the experimental Huffman lookups with the release checksum path.
+The default decoder retains only the verified bit-16 read. This is
+single-threaded. Both designs leave all stream positions and checksums
+dependent on the actual symbol boundaries.
+
+[Full timings](lanes.csv) cover next_frame, reader setup and finish in memory.
+Build E3, E4 and E5 as separate rlibs with the corresponding fdeflate versions
+using rustc --edition 2021 -O and the same dependencies. Compile benches/lanes.rs
+with --extern aliases e3, e4 and e5. Pass the synthetic file generated using
+benches/idat.rs, tests/benches/*.png and tests/pngsuite/bas*.png as arguments.
+The benchmark rotates all six orders for 24 timed rounds after two warmups,
+with 1 to 40 decodes per batch. The last output in each batch is compared
+byte for byte with E3. Entries below are median per-round changes in elapsed
+time, negative is faster. These are descriptive results on one Windows machine.
+The first 16 inputs informed tuning. The 30 PngSuite inputs are additional
+checks. Minor changes may reflect noise. No application timing is implied.
+
+| File | E4 vs E3 | E5 vs E3 | E5 vs E4 |
+|---|---:|---:|---:|
+| synthetic.png | -9.89% | -8.89% | +1.07% |
+| Exoplanet_Phase_Curve_(Diagram)_indexed_gimp.png | -1.31% | +0.44% | -0.01% |
+| Exoplanet_Phase_Curve_(Diagram).png | -0.88% | -23.80% | -23.27% |
+| Fantasy_Digital_Painting.png | -4.35% | +0.46% | +1.26% |
+| kodim02.png | -4.61% | -6.65% | -1.78% |
+| kodim07.png | -0.71% | +1.41% | +2.48% |
+| kodim17.png | +0.97% | -0.78% | +0.70% |
+| kodim23.png | -4.39% | -1.29% | +0.69% |
+| Lohengrin_-_Illustrated_Sporting_and_Dramatic_News.png | -6.82% | -6.22% | +1.66% |
+| lorem_ipsum_oxipng.png | -1.09% | +1.89% | +1.79% |
+| lorem_ipsum_screenshot.png | -2.42% | -2.42% | +1.67% |
+| paletted-zune.png | -0.71% | -4.35% | -4.50% |
+| tango-icon-address-book-new-128-rsvg-convert.png | -2.52% | -2.20% | +0.57% |
+| tango-icon-address-book-new-16.png | -1.09% | -1.87% | -0.40% |
+| tango-icon-address-book-new-32.png | -1.30% | -1.73% | -0.45% |
+| Transparency.png | -0.30% | +0.54% | -3.81% |
+| basi0g01.png | +1.28% | +1.91% | +1.00% |
+| basi0g02.png | +0.25% | -0.38% | -0.98% |
+| basi0g04.png | -0.02% | +0.44% | +0.53% |
+| basi0g08.png | +1.88% | +0.18% | -2.81% |
+| basi0g16.png | -0.31% | +0.78% | +1.77% |
+| basi2c08.png | +2.04% | +0.23% | -1.75% |
+| basi2c16.png | +1.66% | +0.72% | -0.85% |
+| basi3p01.png | -0.48% | +0.02% | +0.88% |
+| basi3p02.png | +0.45% | -0.51% | -0.85% |
+| basi3p04.png | -0.10% | +0.57% | +0.01% |
+| basi3p08.png | -0.75% | -0.15% | -0.32% |
+| basi4a08.png | -0.78% | +0.07% | +1.03% |
+| basi4a16.png | -1.65% | -3.37% | -0.73% |
+| basi6a08.png | +1.02% | +1.09% | -0.19% |
+| basi6a16.png | -3.92% | -3.23% | -0.40% |
+| basn0g01.png | +0.93% | +1.99% | +0.63% |
+| basn0g02.png | +2.79% | +0.64% | -3.34% |
+| basn0g04.png | +0.30% | -2.95% | -3.65% |
+| basn0g08.png | +0.70% | +0.19% | -0.79% |
+| basn0g16.png | +0.97% | +1.15% | +0.26% |
+| basn2c08.png | +0.42% | +1.58% | +0.99% |
+| basn2c16.png | +0.21% | +0.82% | +0.56% |
+| basn3p01.png | +1.09% | -0.15% | +0.92% |
+| basn3p02.png | -2.92% | -4.70% | -1.71% |
+| basn3p04.png | -1.10% | +2.52% | +0.41% |
+| basn3p08.png | -2.42% | -1.68% | +0.67% |
+| basn4a08.png | +0.57% | -0.88% | -1.33% |
+| basn4a16.png | -1.61% | -1.60% | +0.52% |
+| basn6a08.png | +0.68% | +1.04% | +0.45% |
+| basn6a16.png | -3.12% | -3.87% | -0.04% |
+| Median, first 16 | -1.30% | -1.80% | +0.63% |
+| Median, PngSuite | +0.27% | +0.19% | -0.02% |
+
 # Extreme 0.18.1E4
 
 This release changes the DEFLATE literal loop. Fixed blocks enable lookahead.

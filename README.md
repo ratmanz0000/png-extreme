@@ -1,10 +1,12 @@
-# PNG Extreme 0.18.1E4
+# PNG Extreme 0.18.1E5
 
 Independent fork of [image-png](https://github.com/image-rs/image-png/tree/2a3f980245e3ae38b82ade96533e7b450e8477bb)
 based on the png 0.18.1 crate with the corresponding upstream test fixtures.
 The package name and version remain compatible with existing dependents.
 
-- Select verified Huffman lookahead per block and reuse shifted bits.
+- Use a 64-bit table sample to schedule verified Huffman lookahead.
+- Adapt the x86-64 RGB Paeth predictor to repeated neighboring pixels.
+- Account for fragmented DEFLATE matches in Adler-32 checksums.
 - Expand long DEFLATE matches in a [modified fdeflate 0.3.7](vendor/fdeflate/README.md).
 - Fuse Up reconstruction with scratch copies and skip redundant work on repeated lines.
 - Borrow reconstructed rows directly when no pixel conversion is needed.
@@ -14,7 +16,7 @@ The package name and version remain compatible with existing dependents.
 
 ```toml
 [patch.crates-io]
-png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E4" }
+png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E5" }
 ```
 
 Use Decoder::read_preview(width, height, out) or

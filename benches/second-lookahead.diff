@@ -1,0 +1,43 @@
+--- a/vendor/fdeflate/src/decompress.rs
++++ b/vendor/fdeflate/src/decompress.rs
+@@ -458,11 +458,9 @@
+-        // Preserve E4's sampling positions and threshold. Build a mask
+-        // per group so bit counts can be combined without per-hit branches.
+-        let mut coverage = 0;
+-        for group in compression.litlen_table.chunks(64 * 37) {
+-            let mut hits = 0u64;
+-            for (i, &entry) in group.iter().step_by(37).enumerate() {
+-                hits |= u64::from(entry as u8 == 8 && entry & LITERAL_ENTRY != 0) << i;
+-            }
+-            coverage += hits.count_ones();
+-        }
+-        compression.predict_bit_16 = coverage >= 40;
++        // This heuristic only changes scheduling. A miss falls back to the actual offset.
++        // Spread 64 samples across the primary table. The odd stride
++        // also visits every possible low six-bit prefix exactly once.
++        let mut hits = 0u64;
++        for i in 0..64 {
++            let entry = compression.litlen_table[i * 65];
++            hits |= u64::from(entry as u8 == 8 && entry & LITERAL_ENTRY != 0) << i;
++        }
++        compression.predict_bit_16 = hits.count_ones() >= 23;
+@@ -527,0 +526,7 @@
++                // A second candidate starts at bit 24. Neither lookup
++                // requires the length returned by a preceding table read.
++                let next_guess = if PREDICT {
++                    self.compression.litlen_table[((self.buffer >> 24) & 0xfff) as usize]
++                } else {
++                    0
++                };
+@@ -538 +543,2 @@
+-                    let litlen_entry3 = if PREDICT && litlen_code_bits + litlen_code_bits2 == 16 {
++                    let verified = PREDICT && litlen_code_bits + litlen_code_bits2 == 16;
++                    let litlen_entry3 = if verified {
+@@ -551,2 +557,5 @@
+-                        let litlen_entry4 =
+-                            self.compression.litlen_table[(after_three & 0xfff) as usize];
++                        let litlen_entry4 = if verified && litlen_code_bits3 == 8 {
++                            next_guess
++                        } else {
++                            self.compression.litlen_table[(after_three & 0xfff) as usize]
++                        };
