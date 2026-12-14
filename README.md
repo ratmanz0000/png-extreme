@@ -1,7 +1,8 @@
-# PNG Extreme 0.18.1E5
+# PNG Extreme 0.18.1E6
 
 Independent fork of [image-png](https://github.com/image-rs/image-png/tree/2a3f980245e3ae38b82ade96533e7b450e8477bb)
 based on the png 0.18.1 crate with the corresponding upstream test fixtures.
+Stable x86-64 builds use SSE2 via safe_arch 0.7.4 for selected Sub, Average and Paeth rows. Other targets retain their previous implementations.
 The package name and version remain compatible with existing dependents.
 
 - Use a 64-bit table sample to schedule verified Huffman lookahead.
@@ -16,7 +17,7 @@ The package name and version remain compatible with existing dependents.
 
 ```toml
 [patch.crates-io]
-png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E5" }
+png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E6" }
 ```
 
 Use Decoder::read_preview(width, height, out) or

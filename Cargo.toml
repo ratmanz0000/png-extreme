@@ -128,3 +128,6 @@ path = "examples/extreme.rs"
 name = "filters"
 path = "examples/filters.rs"
 required-features = ["benchmarks"]
+
+[target.'cfg(target_arch = "x86_64")'.dependencies.safe_arch]
+version = "0.7.4"

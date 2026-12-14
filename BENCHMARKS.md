@@ -1,3 +1,122 @@
+# Extreme 0.18.1E6
+
+SSE2 is a baseline feature on x86-64. The stable build selects it at compile
+time, then dispatches by filter, bytes per pixel and row length. No AVX2 or
+runtime CPU probing is needed. Other architectures and the nightly unstable
+feature keep the existing paths. Rows shorter than 128 bytes keep their prior implementation.
+A first Paeth row maps to Sub. Zero residual Paeth rows retain the copy shortcut.
+Average on the first row uses the existing implementation.
+
+[Filter timings](vector.csv) use 2048 pixels per row, 256 consecutive
+reconstructions per batch, two warmups and 12 alternating measured pairs.
+Each batch checks byte equality. A separate unit test checks the scalar PNG
+formulas including unaligned row starts, guard bytes and short final blocks.
+
+| Filter | Bytes per pixel | New SSE2 path | Median time change |
+|---|---:|---|---:|
+| Sub | 1 | yes | -69.9% |
+| Avg | 1 | no | +11.7% |
+| Paeth | 1 | no | +2.4% |
+| Sub | 2 | yes | -64.3% |
+| Avg | 2 | no | +2.1% |
+| Paeth | 2 | no | +0.6% |
+| Sub | 3 | yes | -22.0% |
+| Avg | 3 | no | -0.5% |
+| Paeth | 3 | no | -1.9% |
+| Sub | 4 | yes | -21.9% |
+| Avg | 4 | yes | -24.3% |
+| Paeth | 4 | yes | -12.9% |
+| Sub | 6 | no | -0.1% |
+| Avg | 6 | yes | -17.9% |
+| Paeth | 6 | no | +2.0% |
+| Sub | 8 | no | +2.0% |
+| Avg | 8 | yes | -19.4% |
+| Paeth | 8 | yes | -19.7% |
+
+[Full frame timings](vector-frames.csv) include header parsing, inflation,
+unfiltering, next_frame and finish. Same optimized rustc build options and
+same fdeflate rlib for E5 (base) and E6 (updated). Two warmups followed by
+20 alternating pairs per input. Time excludes I/O and output allocation.
+These are Windows results on one machine. Small differences can be noisy.
+Negative is faster. Filter gains do not transfer directly to overall time.
+
+Use rustc --edition 2021 -O with the benchmarks feature enabled in both PNG
+libraries. Compile benches/vector.rs with --extern aliases e5 and e6. Build
+benches/vector_inputs.rs with flate2 and crc32fast, then pass a new directory
+to generate the synthetic PNGs. The names give bytes per pixel and filter
+numbers 1 (Sub), 3 (Average), 4 (Paeth). Compile benches/huffman.rs with
+aliases base and updated and pass these files, tests/benches/*.png and
+tests/pngsuite/bas*.png. Link all builds with the same dependency search paths.
+
+| Image set or file | Median time change |
+|---|---:|
+| **18 synthetic frames** | **-1.13%** |
+| b1-f1.png | -7.32% |
+| b1-f3.png | -5.30% |
+| b1-f4.png | +2.33% |
+| b2-f1.png | -1.15% |
+| b2-f3.png | +2.46% |
+| b2-f4.png | +1.49% |
+| b3-f1.png | +1.79% |
+| b3-f3.png | +4.41% |
+| b3-f4.png | -1.11% |
+| b4-f1.png | +3.67% |
+| b4-f3.png | +4.41% |
+| b4-f4.png | -3.49% |
+| b6-f1.png | -1.97% |
+| b6-f3.png | -1.39% |
+| b6-f4.png | -4.65% |
+| b8-f1.png | -1.27% |
+| b8-f3.png | -1.57% |
+| b8-f4.png | -0.72% |
+| **15 benchmark files** | **-0.94%** |
+| Exoplanet_Phase_Curve_(Diagram)_indexed_gimp.png | +3.66% |
+| Exoplanet_Phase_Curve_(Diagram).png | -1.56% |
+| Fantasy_Digital_Painting.png | -0.94% |
+| kodim02.png | -0.69% |
+| kodim07.png | -1.34% |
+| kodim17.png | -0.94% |
+| kodim23.png | +0.28% |
+| Lohengrin_-_Illustrated_Sporting_and_Dramatic_News.png | +3.20% |
+| lorem_ipsum_oxipng.png | +3.28% |
+| lorem_ipsum_screenshot.png | +5.75% |
+| paletted-zune.png | +4.71% |
+| tango-icon-address-book-new-128-rsvg-convert.png | -7.85% |
+| tango-icon-address-book-new-16.png | -2.50% |
+| tango-icon-address-book-new-32.png | -1.89% |
+| Transparency.png | -2.10% |
+| **30 PngSuite files** | **+0.21%** |
+| basi0g01.png | +0.17% |
+| basi0g02.png | -0.47% |
+| basi0g04.png | -0.19% |
+| basi0g08.png | -0.30% |
+| basi0g16.png | +0.47% |
+| basi2c08.png | +2.72% |
+| basi2c16.png | +0.79% |
+| basi3p01.png | +1.12% |
+| basi3p02.png | +0.80% |
+| basi3p04.png | -0.26% |
+| basi3p08.png | +0.02% |
+| basi4a08.png | +0.95% |
+| basi4a16.png | +0.66% |
+| basi6a08.png | +1.98% |
+| basi6a16.png | -0.02% |
+| basn0g01.png | +0.23% |
+| basn0g02.png | +0.17% |
+| basn0g04.png | -0.31% |
+| basn0g08.png | +0.32% |
+| basn0g16.png | -0.96% |
+| basn2c08.png | +0.17% |
+| basn2c16.png | +1.29% |
+| basn3p01.png | +0.30% |
+| basn3p02.png | +0.38% |
+| basn3p04.png | +0.45% |
+| basn3p08.png | +0.44% |
+| basn4a08.png | +0.20% |
+| basn4a16.png | -0.56% |
+| basn6a08.png | -5.53% |
+| basn6a16.png | -2.94% |
+
 # Extreme 0.18.1E5
 
 E5 probes 111 primary table entries with stride 37. At least 40 sampled
