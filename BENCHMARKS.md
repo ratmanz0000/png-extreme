@@ -1,3 +1,30 @@
+# Extreme 0.18.1E2
+
+RGBA8 Up, 2048 x 2048, identical compressed stream and reused output.
+Four warmup pairs, then 40 pairs alternating AB and BA within one process.
+The first two pairs verify every pixel. The median paired time ratio was
+0.9992 (E2 / original png 0.18.1). E2 won 20 of 40 pairs. Separate
+medians were 85.04 and 84.51 ms respectively. This indicates parity,
+not a demonstrated speedup. Earlier separate-process runs varied widely,
+including a 163 ms E2 frame. See [all readings](filters.csv).
+
+For Paeth with zero residuals, the median of four runs fell from 21.20 ms
+in E to 2.37 ms in E2. Each run uses the median of seven batches after
+warmup, each batch covering 2048 rows of 8192 bytes and including zeroing.
+The kernel test excludes DEFLATE. The last CSV column is a byte sum for
+kernels and compressed length for separate-process frame runs.
+
+Run `cargo run --release --features benchmarks --example filters`
+using the same example in both trees. For paired frames build the original
+crate with default features and E2 with benchmarks enabled in the same
+target directory, saving each libpng.rlib separately. Compile with
+`rustc --edition 2021 -C opt-level=3 -L dependency=target/release/deps --extern stock=target/liboriginal.rlib --extern png=target/release/libpng.rlib benches/paired_rgba.rs`.
+
+The decoder allows up to 32 KiB per inflate step instead of 8 KiB.
+It can buffer more data ahead of a row, bounded by remaining frame bytes.
+
+# Original Extreme 0.18.1E results
+
 # Decoder timings
 
 Windows release build, deterministic synthetic inputs, no file I/O.

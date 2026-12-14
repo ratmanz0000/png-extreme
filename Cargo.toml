@@ -122,3 +122,8 @@ check-cfg = ["cfg(fuzzing)"]
 [[example]]
 name = "extreme"
 path = "examples/extreme.rs"
+
+[[example]]
+name = "filters"
+path = "examples/filters.rs"
+required-features = ["benchmarks"]

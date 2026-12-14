@@ -106,6 +106,9 @@ fn run(
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use BitDepth::*;
     use ColorType::*;
+    if std::env::args().any(|a| a == "--rgba") {
+        return run("RGBA8", 2048, 2048, Rgba, Eight, Filter::Up, false);
+    }
     if std::env::args().any(|a| a == "--16k") {
         return run(
             "Gray8-16K",

@@ -1,9 +1,10 @@
-# PNG Extreme 0.18.1E
+# PNG Extreme 0.18.1E2
 
 Independent fork of [image-png](https://github.com/image-rs/image-png/tree/2a3f980245e3ae38b82ade96533e7b450e8477bb)
 based on the png 0.18.1 crate with the corresponding upstream test fixtures.
 The package name and version remain compatible with existing dependents.
 
+- Fuse Up reconstruction with scratch copies and skip redundant work on repeated lines.
 - Borrow reconstructed rows directly when no pixel conversion is needed.
 - Skip indirect copy dispatch on matching full-frame output.
 - Bound scanline buffer growth and reject short read_row buffers.
@@ -11,7 +12,7 @@ The package name and version remain compatible with existing dependents.
 
 ```toml
 [patch.crates-io]
-png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E" }
+png = { git = "https://github.com/ratmanz0000/png-extreme.git", tag = "v0.18.1E2" }
 ```
 
 Use Decoder::read_preview(width, height, out) or

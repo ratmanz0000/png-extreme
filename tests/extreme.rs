@@ -135,3 +135,25 @@ fn preview_16k() {
         assert_eq!(v, (x ^ y ^ (y / 16)) as u8);
     }
 }
+
+#[test]
+fn up_roundtrip_across_inflate_boundaries() {
+    for width in [2047, 2048, 8191, 8192, 8193] {
+        let mut encoded = Vec::new();
+        let raw: Vec<u8> = (0..width * 4 * 33)
+            .map(|i| (i * 71 + i / 37) as u8)
+            .collect();
+        {
+            let mut enc = Encoder::new(&mut encoded, width as u32, 33);
+            enc.set_color(ColorType::Rgba);
+            enc.set_depth(BitDepth::Eight);
+            enc.set_filter(Filter::Up);
+            enc.write_header().unwrap().write_image_data(&raw).unwrap();
+        }
+        let mut reader = Decoder::new(Cursor::new(encoded)).read_info().unwrap();
+        let mut out = vec![0; raw.len()];
+        reader.next_frame(&mut out).unwrap();
+        reader.finish().unwrap();
+        assert_eq!(out, raw);
+    }
+}
